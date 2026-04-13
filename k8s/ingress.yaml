@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-ingress
+  annotations:
+    kubernetes.io/elb.class: performance
+    kubernetes.io/elb.id: c6ae8e25-658d-4d43-aa7b-b0056d9ce0ed
+    kubernetes.io/elb.lb-algorithm: ROUND_ROBIN     # Load balancer algorithm
+spec:
+  rules:
+  - http:
+      paths:
+      # Frontend
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend
+            port:
+              number: 80
+
+      # Backend API
+      - path: /api
+        pathType: Prefix 
+        backend:
+          service:
+            name: backend
+            port:
+              number: 80
