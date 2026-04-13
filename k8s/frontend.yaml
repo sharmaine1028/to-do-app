@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: sharmaine1028/todo-frontend
+          image: sharmaine1028/todo-frontend:v2
           ports:
             - containerPort: 80
 ---
@@ -23,7 +23,7 @@ kind: Service
 metadata:
   name: frontend
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: frontend
   ports:

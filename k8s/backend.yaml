@@ -15,6 +15,7 @@ spec:
       containers:
         - name: backend
           image: sharmaine1028/todo-backend
+          imagePullPolicy: Always 
           ports:
             - containerPort: 3000
           env:
