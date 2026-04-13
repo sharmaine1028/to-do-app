@@ -19,7 +19,7 @@ const pool = new Pool({
 app.listen(3000, () => console.log("Backend running"));
 
 // Get all todos
-app.get("/todos", async (req, res) => {
+app.get("/api/todos", async (req, res) => {
   const result = await pool.query(
     "SELECT * FROM todos ORDER BY created_at ASC",
   );
@@ -27,7 +27,7 @@ app.get("/todos", async (req, res) => {
 });
 
 // Add todos
-app.post("/todos", async (req, res) => {
+app.post("/api/todos", async (req, res) => {
   const { title } = req.body;
   const result = await pool.query(
     "INSERT INTO todos (title) VALUES ($1) RETURNING *",
@@ -37,7 +37,7 @@ app.post("/todos", async (req, res) => {
 });
 
 // Toggle complete
-app.put("/todos/:id", async (req, res) => {
+app.put("/api/todos/:id", async (req, res) => {
   const { id } = req.params;
   const result = await pool.query(
     "UPDATE todos SET completed = NOT completed WHERE id = $1 RETURNING *",
@@ -47,7 +47,7 @@ app.put("/todos/:id", async (req, res) => {
 });
 
 // Delete todo
-app.delete("/todos/:id", async (req, res) => {
+app.delete("/api/todos/:id", async (req, res) => {
   const { id } = req.params;
   await pool.query("DELETE FROM todos WHERE id = $1", [id]);
   res.sendStatus(204);
