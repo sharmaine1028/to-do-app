@@ -12,12 +12,16 @@ spec:
       labels:
         app: postgres
     spec:
+      serviceAccountName: postgres-sa
       containers:
         - name: postgres
           image: postgres:15
           env:
             - name: POSTGRES_PASSWORD
-              value: password
+              valueFrom: 
+                secretKeyRef:
+                  name: postgres-password
+                  key: POSTGRES_PASSWORD
             - name: POSTGRES_DB
               value: todos
           ports:
@@ -26,12 +30,21 @@ spec:
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data
               subPath: data
-
+            - name: secrets-store-inline
+              mountPath: "/mnt/secrets"
+              readOnly: true
+      imagePullSecrets:
+        - name: default-secret
       volumes:
         - name: postgres-storage
           persistentVolumeClaim:
             claimName: postgres-pvc
-
+        - name: secrets-store-inline
+          csi:
+            driver: secrets-store.csi.k8s.io   
+            readOnly: true                    
+            volumeAttributes:
+              secretProviderClass: "postgres-spc" 
 ---
 apiVersion: v1
 kind: Service
