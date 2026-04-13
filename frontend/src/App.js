@@ -5,7 +5,7 @@ function App() {
   const [title, setTitle] = useState("");
 
   const fetchTodos = async () => {
-    const res = await fetch("http://backend/todos");
+    const res = await fetch("/api/todos");
     const data = await res.json();
     setTodos(data);
   };
@@ -16,7 +16,7 @@ function App() {
 
   // Add todo
   const addTodo = async () => {
-    await fetch("http://backend/todos", {
+    await fetch("/api/todos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title }),
@@ -27,7 +27,7 @@ function App() {
 
   // Toggle todo
   const toggle = async (id) => {
-    await fetch(`http://backend/todos/${id}`, {
+    await fetch(`/api/todos/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
     });
@@ -36,7 +36,7 @@ function App() {
 
   // Remove todo
   const remove = async (id) => {
-    await fetch(`http://backend/todos/${id}`, {
+    await fetch(`/api/todos/${id}`, {
       method: "DELETE",
     });
     fetchTodos();
