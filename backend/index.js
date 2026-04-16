@@ -8,15 +8,20 @@ app.use(cors());
 app.use(express.json());
 
 const pool = new Pool({
-  host: process.env.DB_HOST, // important for k8s late
-  user: "postgres",
-  password: "password",
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   port: 5432,
 });
 
 // Start server
 app.listen(3000, () => console.log("Backend running"));
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.status(200).send('ok');
+});
 
 // Get all todos
 app.get("/api/todos", async (req, res) => {

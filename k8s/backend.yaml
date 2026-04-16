@@ -12,17 +12,63 @@ spec:
       labels:
         app: backend
     spec:
+      serviceAccountName: postgres-sa
       containers:
         - name: backend
-          image: sharmaine1028/todo-backend
+          image: sharmaine1028/todo-backend:v1
           imagePullPolicy: Always 
           ports:
             - containerPort: 3000
+
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+
           env:
             - name: DB_HOST
-              value: postgres
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_HOST
             - name: DB_NAME
-              value: todos
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_NAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_PASSWORD
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_USER
+          volumeMounts:
+            - name: secrets-store-inline
+              mountPath: "/mnt/secrets"
+              readOnly: true
+      imagePullSecrets:
+        - name: default-secret
+      volumes:
+        - name: secrets-store-inline
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "postgres-spc"
 ---
 apiVersion: v1
 kind: Service

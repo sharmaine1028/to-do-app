@@ -1,5 +1,5 @@
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: postgres
 spec:
@@ -17,19 +17,29 @@ spec:
         - name: postgres
           image: postgres:15
           env:
-            - name: POSTGRES_PASSWORD
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_HOST
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_USER
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: DB_NAME
+            - name: DB_PASSWORD
               valueFrom: 
                 secretKeyRef:
                   name: postgres-password
-                  key: POSTGRES_PASSWORD
-            - name: POSTGRES_DB
-              value: todos
+                  key: DB_PASSWORD
           ports:
             - containerPort: 5432
           volumeMounts:
-            - name: postgres-storage
-              mountPath: /var/lib/postgresql/data
-              subPath: data
             - name: secrets-store-inline
               mountPath: "/mnt/secrets"
               readOnly: true
@@ -42,12 +52,14 @@ spec:
             readOnly: true                    
             volumeAttributes:
               secretProviderClass: "postgres-spc" 
-  volumeClaimTemplates:
-    - metadata:
-        name: postgres-storage
-      spec:
-        accessModes: ["ReadWriteOnce"]
-        storageClassName: csi-disk
-        resources:
-          requests:
-            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
