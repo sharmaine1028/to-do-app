@@ -10,6 +10,32 @@ spec:
   rules:
   - http:
       paths:
+      # OTel Collector
+      - path: /v1/traces
+        pathType: Prefix 
+        backend:
+          service:
+            name: otel-collector
+            port:
+              number: 4318
+      # Backend API
+      - path: /api
+        pathType: Prefix 
+        backend:
+          service:
+            name: backend
+            port:
+              number: 80
+
+      # Jaeger UI
+      - path: /jaeger
+        pathType: Prefix
+        backend:
+          service:
+            name: jaeger
+            port:
+              number: 80
+      
       # Frontend
       - path: /
         pathType: Prefix
@@ -19,11 +45,3 @@ spec:
             port:
               number: 80
 
-      # Backend API
-      - path: /api
-        pathType: Prefix 
-        backend:
-          service:
-            name: backend
-            port:
-              number: 80

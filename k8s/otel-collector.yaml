@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-config
+data:
+  otel-config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+            include_metadata: true
+
+    exporters:
+      otlp/jaegar:
+        endpoint: jaeger:4317
+        tls:
+          insecure: true
+      otlp/frontend:
+        endpoint: 100.125.4.126:4317
+        headers:
+          Authentication: "r2mJO4A3HadbrcH1mq3l3oyfLvhPds6KeOhgXsqjV3v6wBvhSv3UyBuX3aH0i3hXNLtI4ShMnGUr7NSYcUh9urZcbjLfPxCPECuClj9H3aVxAXxqnasZXdOr1TmB5HwAqxKp5Wcb0yHqEDdwWNxYKZWBhhgNyVTQkFHFU0274F9Vt7YTOGa9dxz4YbheANkZX3tJcaCf3UbmVjtIkcD9w5oWApSz94NRgH4DQzayYMZKHHwfYohJw90KwriMyF5w"
+        tls:
+          insecure: true
+      otlp/backend:
+        endpoint: 100.125.4.126:4317
+        headers:
+          Authentication: "u61SB3eGV4b2Rim5avCm6AoTdzmzWLNNdfZZPNKytcYRgp7MhmA8wfi45wN5hTM2DXpFH6gWzYEjyXxv0b20eatxqa0SVc6pjQTd5ZOKo9nrLHvTNv9VMveAxuSRrq6VuySjzx5Vc8b6XoZfZXu3k5P9Si6J3MY4ct29eAwTqxAo6twM1ok3g2nhAHpJezoYXO9GjZjxEoCZA1RVjTdaboqlDUeanUEuJRc2Ggg5hKlV3nx0WhGyapUNWRzfispm"
+        tls:
+          insecure: true
+      logging:
+        loglevel: debug
+
+    processors:
+      batch: {}
+      resource/frontend:
+        attributes:
+          - key: service.name                       
+            value: "frontend.web.prod"
+            action: upsert
+      resource/backend:
+        attributes:
+          - key: service.name
+            value: "backend.api.prod"
+            action: upsert 
+
+    service:
+      pipelines:
+        traces/default:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [logging, otlp/jaegar]
+
+        traces/frontend:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [logging, otlp/frontend]
+
+        traces/backend:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [logging, otlp/backend]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: otel-collector
+  template:
+    metadata:
+      labels:
+        app: otel-collector
+    spec:
+      containers:
+      - name: otel-collector
+        image: otel/opentelemetry-collector:0.95.0
+        command:
+          - "/otelcol"
+          - "--config=/conf/otel-config.yaml"
+        volumeMounts:
+          - name: config
+            mountPath: /conf
+        ports:
+          - containerPort: 4317
+          - containerPort: 4318
+      volumes:
+        - name: config
+          configMap:
+            name: otel-collector-config
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+spec:
+  selector:
+    app: otel-collector
+  ports:
+    - name: grpc
+      port: 4317
+      targetPort: 4317
+    - name: http
+      port: 4318
+      targetPort: 4318
