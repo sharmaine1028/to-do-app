@@ -15,7 +15,7 @@ spec:
       serviceAccountName: postgres-sa
       containers:
         - name: backend
-          image: sharmaine1028/todo-backend:v1
+          image: sharmaine1028/todo-backend:v2
           imagePullPolicy: Always 
           ports:
             - containerPort: 3000
@@ -56,8 +56,8 @@ spec:
                 secretKeyRef:
                   name: postgres-password
                   key: DB_USER
-            - name: OTEL_SERVICE_NAME
-              value: "backend.api.prod"
+                    #- name: OTEL_SERVICE_NAME
+                    #value: "backend.api.prod"
           volumeMounts:
             - name: secrets-store-inline
               mountPath: "/mnt/secrets"

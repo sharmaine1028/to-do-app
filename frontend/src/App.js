@@ -1,38 +1,18 @@
 import "./instrumentation";
 import { useEffect, useState } from "react";
-import { trace, SpanKind, SpanStatusCode } from "@opentelemetry/api";
-
-const tracer = trace.getTracer("frontend.web.prod");
 
 function App() {
     const [todos, setTodos] = useState([]);
     const [title, setTitle] = useState("");
 
-    const fetchTodos = async (parentSpan) => {
-        // Use parentSpan or create a new context from it
-        const ctx = parentSpan ? trace.setSpan(trace.getActiveSpan(), parentSpan) : undefined;
-        return tracer.startActiveSpan("GET /fetchTodos", { kind: SpanKind.SERVER }, ctx,
-            async (span) => {
-                try {
-                    span.setAttribute("http.target", "/fetchTodos");
-                    span.setAttribute("http.method", "GET");
-                    span.setAttribute("http.route", "/api/todos");
-
-                    const res = await fetch("/api/todos");
-                    const data = await res.json();
-
-                    span.setAttribute("http.status_code", res.status);
-                    span.setAttribute("todo.count", data?.length ?? 0);
-
-                    setTodos(data);
-                    span.setStatus({ code: SpanStatusCode.OK })
-                } catch (err) {
-                    span.recordException(err);
-                    span.setStatus({ code: SpanStatusCode.ERROR }); // ERROR
-                } finally {
-                    span.end();
-                }
-            });
+    const fetchTodos = async () => {
+        try {
+            const res = await fetch("/api/todos");
+            const data = await res.json();
+            setTodos(data);
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     useEffect(() => {
@@ -40,92 +20,43 @@ function App() {
     }, []);
 
     const addTodo = async () => {
-        return tracer.startActiveSpan("POST /createTodo", { kind: SpanKind.SERVER }, async (span) => {
+        try {
+            await fetch("/api/todos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title }),
+            });
 
-            try {
-                span.setAttribute("http.target", "/createTodo");
-                span.setAttribute("http.method", "POST");
-                span.setAttribute("http.route", "/api/todos");
-                span.setAttribute("action", "create_todo");
-                span.setAttribute("todo.length", title.length);
-                span.setAttribute("todo.item", title);
+            setTitle("");
+            await fetchTodos();
+        } catch (err) {
+            console.error(err);
+        }
+    };
 
-                const res = await fetch("/api/todos", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ title }),
-                });
-
-                span.setAttribute("http.status_code", res.status);
-
-                setTitle("");
-
-                await fetchTodos();
-                span.setStatus({ code: SpanStatusCode.OK })
-            } catch (err) {
-                span.recordException(err);
-                span.setStatus({ code: SpanStatusCode.ERROR });
-            } finally {
-                span.end();
-            }
-        })
-    }
-
-    // Toggle todo
     const toggle = async (id) => {
-        return tracer.startActiveSpan("PUT /toggleTodo", { kind: SpanKind.SERVER }, async (span) => {
-            try {
+        try {
+            await fetch(`/api/todos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+            });
 
-                span.setAttribute("http.target", "/toggleTodo");
-                span.setAttribute("http.method", "PUT");
-                span.setAttribute("http.route", "/api/todos");
-                span.setAttribute("todo.id", id);
-                span.setAttribute("action", "toggle");
+            await fetchTodos();
+        } catch (err) {
+            console.error(err);
+        }
+    };
 
-                const res = await fetch(`/api/todos/${id}`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                });
-
-                span.setAttribute("http.status_code", res.status);
-
-                await fetchTodos();
-                span.setStatus({ code: SpanStatusCode.OK })
-            } catch (err) {
-                span.recordException(err);
-                span.setStatus({ code: SpanStatusCode.ERROR });
-            } finally {
-                span.end();
-            }
-        })
-    }
-
-
-    // Remove todo
     const remove = async (id) => {
-        return tracer.startActiveSpan("GET /removeTodo", { kind: SpanKind.SERVER }, async (span) => {
+        try {
+            await fetch(`/api/todos/${id}`, {
+                method: "DELETE",
+            });
 
-            try {
-                span.setAttribute("http.target", "/removeTodo");
-                span.setAttribute("http.method", "GET");
-                span.setAttribute("http.route", "/api/todos");
-                span.setAttribute("todo.id", id);
-
-                const res = await fetch(`/api/todos/${id}`, {
-                    method: "DELETE",
-                });
-
-                span.setAttribute("http.status_code", res.status);
-
-                await fetchTodos();
-                span.setStatus({ code: SpanStatusCode.OK })
-            } catch (err) {
-                span.recordException(err);
-                span.setStatus({ code: SpanStatusCode.ERROR });
-            } finally {
-                span.end();
-            }
-        });
+            await fetchTodos();
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     return (
@@ -148,7 +79,6 @@ function App() {
                 <div>
                     {todos.map((todo) => (
                         <div key={todo.id} style={styles.todoItem}>
-                            {/* Toggle circle */}
                             <div
                                 onClick={() => toggle(todo.id)}
                                 style={{
@@ -161,7 +91,6 @@ function App() {
                                 {todo.completed && "✓"}
                             </div>
 
-                            {/* Text */}
                             <span
                                 style={{
                                     ...styles.todoText,
@@ -172,7 +101,6 @@ function App() {
                                 {todo.title}
                             </span>
 
-                            {/* Delete */}
                             <button
                                 style={styles.deleteButton}
                                 onClick={() => remove(todo.id)}
@@ -261,4 +189,3 @@ const styles = {
 };
 
 export default App;
-

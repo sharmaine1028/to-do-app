@@ -18,16 +18,10 @@ data:
         endpoint: jaeger:4317
         tls:
           insecure: true
-      otlp/frontend:
+      otlp/apm:
         endpoint: 100.125.4.126:4317
         headers:
-          Authentication: "r2mJO4A3HadbrcH1mq3l3oyfLvhPds6KeOhgXsqjV3v6wBvhSv3UyBuX3aH0i3hXNLtI4ShMnGUr7NSYcUh9urZcbjLfPxCPECuClj9H3aVxAXxqnasZXdOr1TmB5HwAqxKp5Wcb0yHqEDdwWNxYKZWBhhgNyVTQkFHFU0274F9Vt7YTOGa9dxz4YbheANkZX3tJcaCf3UbmVjtIkcD9w5oWApSz94NRgH4DQzayYMZKHHwfYohJw90KwriMyF5w"
-        tls:
-          insecure: true
-      otlp/backend:
-        endpoint: 100.125.4.126:4317
-        headers:
-          Authentication: "u61SB3eGV4b2Rim5avCm6AoTdzmzWLNNdfZZPNKytcYRgp7MhmA8wfi45wN5hTM2DXpFH6gWzYEjyXxv0b20eatxqa0SVc6pjQTd5ZOKo9nrLHvTNv9VMveAxuSRrq6VuySjzx5Vc8b6XoZfZXu3k5P9Si6J3MY4ct29eAwTqxAo6twM1ok3g2nhAHpJezoYXO9GjZjxEoCZA1RVjTdaboqlDUeanUEuJRc2Ggg5hKlV3nx0WhGyapUNWRzfispm"
+          Authentication: "AkeyRmHritDUdlndfDV0KGzz6ZFM1OlplR7HqgVrb1SoOGmGBGDpLIzkr0BsvG4ueD8qbLyPUqx7dJ8Kty6RnYiSAah2gx3ddohpGVdGDTkxlyE45XZRMrSBQCP3kGU9lPanusI6AsUWepAytrqlWtnY90exCcQdOtMaSjoLhIZ87cu5faH8hq8cneGlsCmCmd857XJeNp5MLcRY8wy8humallBUM1Z3polGQZG6e9n5GpYCoYxOwYCkwG9e9RGW"
         tls:
           insecure: true
       logging:
@@ -35,33 +29,13 @@ data:
 
     processors:
       batch: {}
-      resource/frontend:
-        attributes:
-          - key: service.name                       
-            value: "frontend.web.prod"
-            action: upsert
-      resource/backend:
-        attributes:
-          - key: service.name
-            value: "backend.api.prod"
-            action: upsert 
 
     service:
       pipelines:
-        traces/default:
+        traces:
           receivers: [otlp]
           processors: [batch]
-          exporters: [logging, otlp/jaegar]
-
-        traces/frontend:
-          receivers: [otlp]
-          processors: [batch]
-          exporters: [logging, otlp/frontend]
-
-        traces/backend:
-          receivers: [otlp]
-          processors: [batch]
-          exporters: [logging, otlp/backend]
+          exporters: [logging, otlp/jaegar, otlp/apm]
 ---
 apiVersion: apps/v1
 kind: Deployment
